@@ -1,0 +1,27 @@
+name: 'Isolate: probing paths vs package cache size'
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  Isolate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout benchmark repo
+        uses: actions/checkout@v4
+
+      - name: Checkout AL-Go fork branch
+        uses: actions/checkout@v4
+        with:
+          repository: StefanMaron/AL-Go
+          ref: feature/symbols-from-nuget
+          path: .al-go
+
+      - name: Compile the same apps four ways
+        run: ./bench/isolate.ps1 -ALGoPath .al-go
