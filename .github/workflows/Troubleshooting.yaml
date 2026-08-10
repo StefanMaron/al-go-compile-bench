@@ -30,7 +30,7 @@ jobs:
           lfs: true
 
       - name: Troubleshooting
-        uses: microsoft/AL-Go-Actions/Troubleshooting@v9.1
+        uses: StefanMaron/AL-Go/Actions/Troubleshooting@feature/symbols-from-nuget
         with:
           shell: powershell
           gitHubSecrets: ${{ toJson(secrets) }}

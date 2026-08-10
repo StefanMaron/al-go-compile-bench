@@ -15,5 +15,6 @@
   "workspaceCompilation": {
     "enabled": true,
     "parallelism": 0
-  }
+  },
+  "symbolsSource": "nuGet"
 }
