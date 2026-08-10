@@ -1,0 +1,40 @@
+name: 'Floor benchmark (NuGet symbols, no artifacts)'
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'bench/**'
+      - '.github/workflows/Floor.yaml'
+
+permissions:
+  contents: read
+
+jobs:
+  Floor:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Runner info
+        run: |
+          Write-Host "vCPU: $([System.Environment]::ProcessorCount)"
+          dotnet --list-runtimes
+
+      - name: Floor build
+        run: ./bench/floor.ps1 -AppFolder HelloApp -Country us
+
+      - name: Upload app
+        uses: actions/upload-artifact@v4
+        with:
+          name: floor-app-${{ matrix.os }}
+          path: .output/*.app
+          if-no-files-found: error
