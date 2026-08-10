@@ -8,7 +8,8 @@
 param(
     [string] $AppFolder = "HelloApp",
     [string] $Country = "us",
-    [string] $OutFolder = ".output"
+    [string] $OutFolder = "out",
+    [string[]] $Analyzers = @('PTECop')
 )
 
 $errorActionPreference = "Stop"
@@ -117,14 +118,46 @@ foreach ($d in (@(@{ file = $umbrella }) + $downloads)) {
 Mark "4. extract"
 Write-Host "   symbols: $((Get-ChildItem $symbolsDir -Filter *.app).Count) apps, $([math]::Round((Get-ChildItem $symbolsDir | Measure-Object Length -Sum).Sum/1MB,2)) MB"
 
-# ── 5. compile ────────────────────────────────────────────────────────────────
+# ── 5. stamp app.json the way AL-Go's Update-AppJsonProperties does ───────────
+$appJsonPath = Join-Path $AppFolder 'app.json'
+$appJson = Get-Content $appJsonPath -Raw -Encoding UTF8 | ConvertFrom-Json
+$appName = $appJson.name
+$buildBy = "AL-Go floor benchmark"
+$buildUrl = "$($env:GITHUB_SERVER_URL)/$($env:GITHUB_REPOSITORY)/actions/runs/$($env:GITHUB_RUN_ID)"
+$appJson.version = "1.0.$($env:GITHUB_RUN_NUMBER ?? 0).0"
+$appJson | ConvertTo-Json -Depth 99 | Set-Content $appJsonPath -Encoding UTF8
+Mark "5. stamp app.json"
+
+# ── 6. compile, with the same analyzer set stock AL-Go uses for a PTE ─────────
 if (-not (Test-Path $OutFolder)) { $null = New-Item $OutFolder -ItemType Directory -Force }
 $alcDll = Join-Path $compilerDir 'tools/net8.0/any/alc.dll'
-$appName = (Get-Content (Join-Path $AppFolder 'app.json') -Raw -Encoding UTF8 | ConvertFrom-Json).name
+$analyzerPath = Join-Path $compilerDir 'tools/net8.0/any'
 $outFile = Join-Path $OutFolder "$appName.app"
-& dotnet $alcDll "/project:$AppFolder" "/packagecachepath:$symbolsDir" "/out:$outFile" | Write-Host
+
+# AL-Go defaults for type=PTE: PerTenantExtensionCop on, CodeCop/UICop/AppSourceCop off.
+# Add -Analyzers to compare other configurations.
+$analyzerDlls = @{
+    CodeCop      = 'Microsoft.Dynamics.Nav.CodeCop.dll'
+    UICop        = 'Microsoft.Dynamics.Nav.UICop.dll'
+    PTECop       = 'Microsoft.Dynamics.Nav.PerTenantExtensionCop.dll'
+    AppSourceCop = 'Microsoft.Dynamics.Nav.AppSourceCop.dll'
+}
+$alcArgs = @("/project:$AppFolder", "/packagecachepath:$symbolsDir", "/out:$outFile")
+foreach ($a in $Analyzers) {
+    if (-not $analyzerDlls.ContainsKey($a)) { throw "Unknown analyzer '$a'" }
+    $alcArgs += "/analyzer:$(Join-Path $analyzerPath $analyzerDlls[$a])"
+}
+if ($env:GITHUB_SERVER_URL) { $alcArgs += "/SourceRepositoryUrl:$($env:GITHUB_SERVER_URL)/$($env:GITHUB_REPOSITORY)" }
+if ($env:GITHUB_SHA) { $alcArgs += "/SourceCommit:$($env:GITHUB_SHA)" }
+$alcArgs += "/BuildBy:$buildBy"
+if ($env:GITHUB_RUN_ID) { $alcArgs += "/BuildUrl:$buildUrl" }
+$alcArgs += "/errorLog:$(Join-Path $OutFolder "$appName.errorLog.json")"
+
+Write-Host "alc $($alcArgs -join ' ')"
+& dotnet $alcDll @alcArgs | Tee-Object -Variable compileOutput | Write-Host
 if ($LASTEXITCODE -ne 0) { throw "alc failed with exit code $LASTEXITCODE" }
-Mark "5. compile"
+$compileOutput | Set-Content (Join-Path $OutFolder 'BuildOutput.txt') -Encoding UTF8
+Mark "6. compile"
 
 Write-Host ""
 Write-Host "================ TOTAL: $($sw.ElapsedMilliseconds) ms ================"
