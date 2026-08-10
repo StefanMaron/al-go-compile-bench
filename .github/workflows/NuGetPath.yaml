@@ -35,6 +35,35 @@ jobs:
       - name: Where does ReadSettings spend its time
         run: ./bench/readsettings-probe.ps1 -ALGoPath .al-go
 
+      # Same code the ReadSettings action runs, invoked the same way (through
+      # Invoke-AlGoAction.ps1), to find out whether the ~8s gap is the wrapper or the
+      # action environment.
+      - name: ReadSettings through the real action wrapper
+        env:
+          _project: '.'
+          _buildMode: 'Default'
+          _workflowName: 'CI/CD'
+          _get: ''
+        run: |
+          $sw = [System.Diagnostics.Stopwatch]::StartNew()
+          ./.al-go/Actions/Invoke-AlGoAction.ps1 -ActionName "ReadSettings" -Action {
+            ./.al-go/Actions/ReadSettings/ReadSettings.ps1 -project $ENV:_project -buildMode $ENV:_buildMode -workflowName $ENV:_workflowName -get $ENV:_get
+          } | Out-Null
+          Write-Host "Invoke-AlGoAction + ReadSettings.ps1: $($sw.ElapsedMilliseconds) ms"
+
+      - name: ReadSettings through the wrapper, telemetry skipped
+        env:
+          _project: '.'
+          _buildMode: 'Default'
+          _workflowName: 'CI/CD'
+          _get: ''
+        run: |
+          $sw = [System.Diagnostics.Stopwatch]::StartNew()
+          ./.al-go/Actions/Invoke-AlGoAction.ps1 -ActionName "ReadSettings" -SkipTelemetry -Action {
+            ./.al-go/Actions/ReadSettings/ReadSettings.ps1 -project $ENV:_project -buildMode $ENV:_buildMode -workflowName $ENV:_workflowName -get $ENV:_get
+          } | Out-Null
+          Write-Host "same, with -SkipTelemetry: $($sw.ElapsedMilliseconds) ms"
+
       - name: Build with symbols from NuGet
         run: ./bench/nugetpath.ps1 -ALGoPath .al-go -AppFolder HelloApp
 
