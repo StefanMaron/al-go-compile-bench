@@ -2,12 +2,18 @@
   "$schema": "https://raw.githubusercontent.com/microsoft/AL-Go-Actions/v9.1/.Modules/settings.schema.json",
   "type": "PTE",
   "templateUrl": "https://github.com/microsoft/AL-Go-PTE@main",
-  "gitHubRunner": "windows-latest",
-  "runs-on": "windows-latest",
+  "gitHubRunner": "ubuntu-latest",
+  "runs-on": "ubuntu-latest",
   "useCompilerFolder": true,
   "doNotPublishApps": true,
   "doNotRunTests": true,
   "doNotRunBcptTests": true,
   "doNotSignApps": true,
-  "skipUpgrade": true
+  "skipUpgrade": true,
+  "gitHubRunnerShell": "pwsh",
+  "shell": "pwsh",
+  "workspaceCompilation": {
+    "enabled": true,
+    "parallelism": 0
+  }
 }
