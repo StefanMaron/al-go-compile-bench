@@ -8,7 +8,7 @@
 param(
     [string] $AppFolder = "HelloApp",
     [string] $Country = "us",
-    [string] $OutFolder = ".output"
+    [string] $OutFolder = "out"
 )
 
 $errorActionPreference = "Stop"
