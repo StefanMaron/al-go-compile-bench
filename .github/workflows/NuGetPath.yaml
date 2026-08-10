@@ -1,0 +1,42 @@
+name: 'symbolsSource=nuGet (AL-Go fork implementation)'
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'bench/nugetpath.ps1'
+      - '.github/workflows/NuGetPath.yaml'
+
+permissions:
+  contents: read
+
+jobs:
+  NuGetPath:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout benchmark repo
+        uses: actions/checkout@v4
+
+      - name: Checkout AL-Go fork branch
+        uses: actions/checkout@v4
+        with:
+          repository: StefanMaron/AL-Go
+          ref: feature/symbols-from-nuget
+          path: .al-go
+
+      - name: Build with symbols from NuGet
+        run: ./bench/nugetpath.ps1 -ALGoPath .al-go -AppFolder HelloApp
+
+      - name: Upload app
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuget-app-${{ matrix.os }}
+          path: out/*.app
+          if-no-files-found: error
