@@ -19,7 +19,9 @@ $errorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 Set-StrictMode -Version 2.0
 
-$actions = Join-Path $ALGoPath 'Actions'
+# Import-Module treats a relative path that does not start with ./ as a module NAME,
+# so resolve to an absolute path first.
+$actions = Join-Path (Resolve-Path $ALGoPath).Path 'Actions'
 . (Join-Path $actions 'AL-Go-Helper.ps1')
 Import-Module (Join-Path $actions '.Modules/CompilerFolderFromNuGet.psm1') -Force -DisableNameChecking
 Import-Module (Join-Path $actions '.Modules/CompileFromWorkspace.psm1') -Force -DisableNameChecking

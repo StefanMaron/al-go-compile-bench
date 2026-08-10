@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - 'bench/nugetpath.ps1'
+      - 'bench/readsettings-probe.ps1'
       - '.github/workflows/NuGetPath.yaml'
 
 permissions:
@@ -30,6 +31,9 @@ jobs:
           repository: StefanMaron/AL-Go
           ref: feature/symbols-from-nuget
           path: .al-go
+
+      - name: Where does ReadSettings spend its time
+        run: ./bench/readsettings-probe.ps1 -ALGoPath .al-go
 
       - name: Build with symbols from NuGet
         run: ./bench/nugetpath.ps1 -ALGoPath .al-go -AppFolder HelloApp
